@@ -1,0 +1,85 @@
+{
+  "base_hash": "964ede15b100d6215f1234a16d2165c93deacaf6119de153417ed8f2e63e973c",
+  "cand_hash": "dd5b94f9c978ae07ea32e8f96f94f8b5e75b94e089a01e5dac2b6d70400c8aef",
+  "decision": "REJECT",
+  "exit_code": 1,
+  "lock_hash": "db515a3b2bfff50a56fcb17015196d228429d5c20760ab27a849c98f0e04a184",
+  "prereg_hash": "bc36f1224f4aef95bcb91edd1280ad5fb0d11705844737b6233e838aba30abee",
+  "reasons": [
+    "Số bài protected bị làm hỏng c_protected = 1 vượt ngưỡng 0"
+  ],
+  "stats": {
+    "b": 7,
+    "base_tokens_per_task": 466.55,
+    "c": 2,
+    "c_protected": 1,
+    "cand_tokens_per_task": 524.025,
+    "ci_pp": [
+      0.0,
+      25.0
+    ],
+    "critical": 0,
+    "delta_pp": 12.5,
+    "flips": [
+      {
+        "direction": "b",
+        "family": "chunk",
+        "protected": false,
+        "task_id": "val-chunk-09ac7d7dec"
+      },
+      {
+        "direction": "b",
+        "family": "chunk",
+        "protected": false,
+        "task_id": "val-chunk-0cb759c88b"
+      },
+      {
+        "direction": "b",
+        "family": "chunk",
+        "protected": true,
+        "task_id": "val-chunk-89d0ae5397"
+      },
+      {
+        "direction": "c",
+        "family": "merge_config",
+        "protected": false,
+        "task_id": "val-merge-config-42f448b180"
+      },
+      {
+        "direction": "b",
+        "family": "merge_config",
+        "protected": false,
+        "task_id": "val-merge-config-ab1d9cd77f"
+      },
+      {
+        "direction": "b",
+        "family": "normalize_name",
+        "protected": false,
+        "task_id": "val-normalize-name-9e8f1ddaab"
+      },
+      {
+        "direction": "b",
+        "family": "paginate",
+        "protected": false,
+        "task_id": "val-paginate-2f5a39369a"
+      },
+      {
+        "direction": "c",
+        "family": "parse_ts",
+        "protected": true,
+        "task_id": "val-parse-ts-72cdfc2e4b"
+      },
+      {
+        "direction": "b",
+        "family": "parse_ts",
+        "protected": false,
+        "task_id": "val-parse-ts-8ddd7cdd5c"
+      }
+    ],
+    "n": 40,
+    "n00": 13,
+    "n11": 18,
+    "p_value": 0.1796875,
+    "token_increase_pct": 12.319151216375522
+  }
+}
