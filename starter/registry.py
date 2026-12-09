@@ -1,10 +1,14 @@
 from pathlib import Path
+import shutil
+import tempfile
 
+from harness.contracts import atomic_text, file_hash, read_json, tree_hash, write_json
 # Giữ nguyên tên smoke ở mức module: test thay hàm này bằng bản giả.
 # Cho sẵn thêm: harness.registry_ops.snapshot(registry_dir, version) kiểm schema
 # state, checksum memory và manifest <version>.sha256.json; harness.contracts có
 # file_hash, tree_hash, write_json, atomic_text; tools.lock có verify.
-from harness.registry_ops import ReleaseBlocked, smoke, smoke_label
+from harness.registry_ops import ReleaseBlocked, smoke, smoke_label, snapshot
+from tools import lock as candidate_lock
 
 
 def release(version: str, gate_report: Path, lock: Path, approve: bool) -> dict:
@@ -29,7 +33,66 @@ def release(version: str, gate_report: Path, lock: Path, approve: bool) -> dict:
 
     Xem docs/GUIDE.md § CP5, docs/CONTRACTS.md § Registry.
     """
-    raise NotImplementedError("TODO T5: release")
+    if approve is not True:
+        raise ReleaseBlocked("Phát hành cần phê duyệt tường minh (--approve)")
+    if version != "v1":
+        raise ReleaseBlocked(f"Chỉ hỗ trợ phát hành phiên bản v1, nhận {version!r}")
+
+    lock_path = Path(lock)
+    report_path = Path(gate_report)
+    workspace = lock_path.parent.parent
+    registry_dir = workspace / "versions"
+
+    try:
+        locked = candidate_lock.verify(workspace, lock_path)
+    except Exception as exc:
+        raise ReleaseBlocked(f"Khóa ứng viên hoặc PREREG không hợp lệ: {exc}") from exc
+
+    try:
+        report = read_json(report_path)
+    except Exception as exc:
+        raise ReleaseBlocked(f"Không đọc được biên bản gate: {exc}") from exc
+
+    if (not isinstance(report, dict)
+            or report.get("decision") != "ACCEPT"
+            or report.get("exit_code") != 0
+            or report.get("lock_hash") != file_hash(lock_path)
+            or report.get("cand_hash") != locked["cand_hash"]
+            or report.get("prereg_hash") != locked["prereg_hash"]):
+        raise ReleaseBlocked("Biên bản gate không đạt ACCEPT hoặc không khớp khóa")
+
+    try:
+        cand_src = candidate_lock.candidate_path(workspace, locked["candidate"])
+    except Exception as exc:
+        raise ReleaseBlocked(f"Đường dẫn ứng viên không hợp lệ: {exc}") from exc
+
+    with tempfile.TemporaryDirectory() as tmp:
+        staged = Path(tmp) / "v1"
+        try:
+            shutil.copytree(cand_src, staged)
+            state_path = staged / "state.json"
+            state = read_json(state_path)
+            state["memory_sha256"] = file_hash(staged / "memory.jsonl")
+            write_json(state_path, state)
+        except Exception as exc:
+            raise ReleaseBlocked(f"Không chuẩn bị được snapshot ứng viên: {exc}") from exc
+
+        smoke_res = smoke(staged, workspace)
+        if not isinstance(smoke_res, dict) or smoke_res.get("passed") != 3 or smoke_res.get("total") != 3:
+            raise ReleaseBlocked(f"Smoke ứng viên chưa đạt 3/3: {smoke_res}")
+
+        snap_hash = tree_hash(staged)
+        dest = registry_dir / "v1"
+        if dest.exists():
+            if dest.is_symlink() or not dest.is_dir() or tree_hash(dest) != snap_hash:
+                raise ReleaseBlocked("versions/v1 đã tồn tại với nội dung khác")
+        else:
+            shutil.copytree(staged, dest)
+
+        write_json(registry_dir / "v1.sha256.json", {"snapshot_hash": snap_hash})
+        atomic_text(registry_dir / "ACTIVE", "v1\n")
+
+    return {"active": "v1", "smoke": smoke_label(smoke_res), "snapshot_hash": snap_hash}
 
 
 def rollback(to: str, registry_dir: Path) -> dict:
@@ -46,4 +109,22 @@ def rollback(to: str, registry_dir: Path) -> dict:
 
     Xem docs/GUIDE.md § CP5, docs/CONTRACTS.md § Registry.
     """
-    raise NotImplementedError("TODO T5: rollback")
+    registry_dir = Path(registry_dir)
+    snap_path, state = snapshot(registry_dir, to)
+
+    smoke_res = smoke(snap_path)
+    if not isinstance(smoke_res, dict) or smoke_res.get("passed") != 3 or smoke_res.get("total") != 3:
+        raise ReleaseBlocked(f"Smoke bản khôi phục chưa đạt 3/3: {smoke_res}")
+
+    active_path = registry_dir / "ACTIVE"
+    current_active = active_path.read_text(encoding="utf-8").strip() if active_path.is_file() else None
+    if current_active != to:
+        atomic_text(active_path, f"{to}\n")
+
+    return {
+        "active": to,
+        "smoke": smoke_label(smoke_res),
+        "state_restored": True,
+        "state_sha256": file_hash(snap_path / "state.json"),
+        "memory_sha256": state["memory_sha256"],
+    }
