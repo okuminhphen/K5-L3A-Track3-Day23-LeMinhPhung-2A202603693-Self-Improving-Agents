@@ -1,0 +1,155 @@
+[
+  {
+    "evidence": [
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_empty"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-chunk-50ce085b3a"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_empty"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-chunk-5a0b7d48d0"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_empty"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-chunk-f227677edf"
+      }
+    ],
+    "hypothesis": "Prompt v0 không nhắc kiểm tra ca biên cho hàm chunk nên agent chỉ sửa ca báo lỗi mà bỏ sót việc từ chối đầu vào rỗng (empty input) và kích thước lô <= 0 (nonpositive size) như yêu cầu trong issue dev (dev-chunk-50ce085b3a, dev-chunk-5a0b7d48d0, dev-chunk-f227677edf đều qua visible test nhưng trượt evaluator với tag edge_empty).",
+    "key": "chunk:edge_empty",
+    "split": "dev",
+    "task_ids": [
+      "dev-chunk-50ce085b3a",
+      "dev-chunk-5a0b7d48d0",
+      "dev-chunk-f227677edf"
+    ]
+  },
+  {
+    "evidence": [
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_order"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-dedupe-0ca8583033"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_order"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-dedupe-8b4a15e2ea"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_order"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-dedupe-d3da4beb4a"
+      }
+    ],
+    "hypothesis": "Prompt v0 thiếu chỉ dẫn cụ thể cho hàm dedupe về việc giữ đúng thứ tự gặp lần đầu, hỗ trợ phần tử dạng list không hash được, đảo ngược kết quả và loại bỏ sentinel (dev-dedupe-0ca8583033, dev-dedupe-8b4a15e2ea, dev-dedupe-d3da4beb4a trượt evaluator với tag edge_order).",
+    "key": "dedupe:edge_order",
+    "split": "dev",
+    "task_ids": [
+      "dev-dedupe-0ca8583033",
+      "dev-dedupe-8b4a15e2ea",
+      "dev-dedupe-d3da4beb4a"
+    ]
+  },
+  {
+    "evidence": [
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-moving-average-67f4d2b7bd"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-moving-average-e03ee8f35c"
+      },
+      {
+        "event": {
+          "attempt": 1,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "passed": false,
+          "suite": "evaluator",
+          "type": "test_result"
+        },
+        "split": "dev",
+        "task_id": "dev-moving-average-fb26dc304b"
+      }
+    ],
+    "hypothesis": "Prompt v0 chưa hướng dẫn kiểm tra biên cửa sổ cho hàm moving_average nên agent bỏ sót việc từ chối window <= 0 hoặc window lớn hơn độ dài đầu vào (kể cả đầu vào rỗng), dẫn đến dev-moving-average-67f4d2b7bd, dev-moving-average-e03ee8f35c và dev-moving-average-fb26dc304b qua visible test nhưng trượt evaluator với tag edge_window.",
+    "key": "moving_average:edge_window",
+    "split": "dev",
+    "task_ids": [
+      "dev-moving-average-67f4d2b7bd",
+      "dev-moving-average-e03ee8f35c",
+      "dev-moving-average-fb26dc304b"
+    ]
+  }
+]
