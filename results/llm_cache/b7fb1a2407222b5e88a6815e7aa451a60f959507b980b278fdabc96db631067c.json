@@ -1,0 +1,7 @@
+{
+  "cache_key": "b7fb1a2407222b5e88a6815e7aa451a60f959507b980b278fdabc96db631067c",
+  "mode": "mock",
+  "model": "qwen/qwen3-coder-30b-a3b-instruct",
+  "provider": "mock",
+  "response": "```python\ndef normalize_name_invoices_af7c3eb6af(value, strip=True, *, prefix='tag33:'):\n    \"\"\"Repair operation for the generated input contract.\"\"\"\n    if value.startswith(prefix): value = value[len(prefix):]\n    text = value.strip() if strip else value\n    return normalize('NFC', text.casefold())\n```"
+}

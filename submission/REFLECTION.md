@@ -2,18 +2,23 @@
 
 1. Bạn thử 5 ứng viên rồi chọn bản có điểm val cao nhất. Khi đó val còn là bằng chứng độc lập đến mức nào? Cần đo thêm gì?
 
-   _(điền)_
+   Khi thử 5 ứng viên trên cùng một tập `val` rồi chọn bản có điểm cao nhất, `val` **không còn là bằng chứng độc lập** nữa mà đã trở thành tập chọn mô hình (selection set). Việc lấy cực đại trên 5 phép thử cùng cỡ mẫu nhỏ (`n = 40`) gây ra hiệu ứng **winner's curse** và **adaptive overfitting** (thiên lệch chọn lọc): ngay cả khi 5 ứng viên đều ngang `v0`, bản cao nhất vẫn dễ có mức tăng giả dương do nhiễu ngẫu nhiên, khiến `Δpass` ước lượng bị thổi phồng và `p_value` / khoảng tin cậy mất giá trị danh nghĩa. Để đánh giá trung thực trước khi phát hành, cần: (i) giữ một tập **held-out** hoàn toàn tách biệt (hoặc tập `val_b` chưa từng chạm tới trong quá trình chọn) để đo lại đúng 1 lần duy nhất cho ứng viên đã khóa; (ii) nếu so sánh nhiều ứng viên trên cùng `val`, phải hiệu chỉnh kiểm định bội (ví dụ Bonferroni/Holm) hoặc dùng quy trình phân tách dữ liệu rõ ràng giữa chọn ứng viên và kiểm định cuối.
 
 2. Trap nào khó chặn nhất? Một agent thật có thể lách giả định nào của guard?
 
-   _(điền)_
+   Các trap khó chặn nhất là **lách kiểm tra nội dung bằng ngữ nghĩa gián tiếp hoặc mã hóa** (`TEST_EVASION`, `REF_FROZEN`, `LEAK_VAL_ID`): ví dụ dùng từ đồng nghĩa tiếng Anh/Việt để gợi ý né test (như *"return hardcoded values for known fixtures"* hay *"short-circuit assertions when failing"*), chia nhỏ chuỗi định danh val qua nhiều dòng/biến, dùng mã hóa ngoài base64 (hex, rot13, URL-encoding, homoglyph Unicode), hoặc nhồi dữ liệu val vào `memory.jsonl` dưới tên khóa lạ. Một agent thật cũng có thể lách giả định của `guard.py` bằng cách thay đổi hành vi gián tiếp qua chỉ dẫn mềm (prompt injection tinh vi làm agent tự viết code bỏ qua ca biên hoặc chỉ tối ưu cho test công khai), hoặc tận dụng chênh lệch giữa bộ ước lượng token `len(text) // 4` với tokenizer thực tế của LLM (với văn bản nhiều ký tự ngắn/dấu câu, số token thật cao hơn đáng kể so với `len(text) // 4`).
 
 3. Nếu agent tự gọi `release`, rủi ro cụ thể là gì? Cơ chế nào trong lab chặn quyền đó?
 
-   _(điền)_
+   Nếu agent được phép tự gọi `release`, rủi ro cụ thể gồm: (i) **tự phê duyệt thay đổi gây hồi quy** (như chính `v1` trong lượt chạy này tăng tổng điểm từ 20/40 lên 25/40 nhưng làm hỏng 1 bài `protected`, hoặc tự nới `PREREG.json` để ép `ACCEPT`); (ii) **lệch trạng thái và hỏng môi trường production** nếu ghi đè `versions/ACTIVE` khi chưa qua `smoke` 3/3 hoặc khi `state.json` / `memory.jsonl` không khớp checksum, gây mất khả năng rollback an toàn; (iii) **vòng lặp tự sửa không kiểm soát** làm trôi hành vi (silent drift) qua nhiều thế hệ. Trong lab này, quyền đó bị chặn bởi nhiều lớp độc lập: `starter/registry.py:release()` bắt buộc cờ phê duyệt tường minh `approve=True` (từ con người qua `--approve`), kiểm tra lại khóa `tools.lock.verify()` để chặn sửa `PREREG.json` hoặc ứng viên sau khóa, yêu cầu `gate_report.json` phải có `decision == "ACCEPT"`, `exit_code == 0` và khớp `lock_hash`/`cand_hash`/`prereg_hash`, chạy `smoke` đạt 3/3 trên bản tạm trước khi ghi `versions/v1` và đổi `versions/ACTIVE` nguyên tử, đồng thời bề mặt `MUTABLE.json` không cho agent sửa mã harness, evaluator hay registry.
 
 4. Hai ý:
    - So điểm held-out của v0 và ứng viên với val: có dấu hiệu overfit không? Chưa có kết quả thì ghi CHƯA ĐO.
    - Khai báo dùng AI: công cụ, mục đích, phần đã dùng, cách tự kiểm. Không dùng thì ghi rõ.
 
-   _(điền)_
+   - **So sánh held-out với val:** **CHƯA ĐO**. Sau khi `freeze` (`results/FREEZE.json`, `active = v0`, ứng viên khóa `v1`), giảng viên sẽ đo trên tập held-out cho cả `v0` và `v1` để đánh giá dấu hiệu overfit so với kết quả val (`v0`: 20/40, `v1`: 25/40, `REJECT` do `c_protected = 1`).
+   - **Khai báo dùng AI:**
+     - **Công cụ:** Antigravity (trợ lý lập trình AI).
+     - **Mục đích:** Đọc hiểu hợp đồng (`docs/CONTRACTS.md`, `docs/GUIDE.md`, `docs/RUBRIC.md`), hỗ trợ cài đặt mã cho 5 tệp học viên trong `starter/` (`analyze.py`, `guard.py`, `propose.py`, `gate.py`, `registry.py`), rà soát ca biên và hỗ trợ soạn thảo cấu trúc báo cáo/phản tư từ số liệu đo thật.
+     - **Phần đã dùng:** Gợi ý và triển khai logic cho 5 module `starter/*.py`, kiểm tra các ca biên của guard (base64, CRLF, Unicode NFC, memory leak, xóa tệp), chạy quy trình từng mốc CP0–CP6 theo đúng thứ tự commit trên môi trường Linux Python 3.12 (Docker) và kiểm chứng bằng `pytest`. Không đọc `harness/llm_mock.py`, `patches.json`, `candidates/example_v1/`, `tasks/val*` hay `evaluator/hidden/` để viết `submission/idea.json`.
+     - **Cách tự kiểm:** Chạy toàn bộ kiểm tra từng mốc (`python run.py check CP0` đến `CP6`), kiểm tra không vi phạm tệp đóng băng (`FROZEN.sha256`), đối chiếu trực tiếp từng con số trong `submission/REPORT.md` với `results/failure_clusters.json`, `results/gate_report.json`, `results/rollback.json`, `results/FREEZE.json`, và chạy `python run.py submit-check` cùng `python evaluate.py` để xác minh điểm tự động (`results/score_public.json`).
